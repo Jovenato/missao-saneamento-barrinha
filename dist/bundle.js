@@ -3861,15 +3861,12 @@
       __publicField(this, "cursors");
       __publicField(this, "keys");
       __publicField(this, "prevGamepadInteract", false);
-      // Tap/click-to-walk target with obstacle detour & anti-stuck protection
+      // Tap/click-to-walk target with clean anti-stuck cancel
       __publicField(this, "moveTarget", null);
       __publicField(this, "moveTargetRing");
       __publicField(this, "movePrevX", 0);
       __publicField(this, "movePrevY", 0);
       __publicField(this, "moveStuckTimer", 0);
-      __publicField(this, "moveTotalStuckTimer", 0);
-      __publicField(this, "moveDetourTimer", 0);
-      __publicField(this, "moveDetourSign", 1);
       __publicField(this, "onResizeBound");
       __publicField(this, "elapsedTime", 0);
     }
@@ -5138,9 +5135,6 @@
       this.movePrevX = this.player?.x ?? x;
       this.movePrevY = this.player?.y ?? y;
       this.moveStuckTimer = 0;
-      this.moveTotalStuckTimer = 0;
-      this.moveDetourTimer = 0;
-      this.moveDetourSign = 1;
     }
     handleResize(width, height) {
       if (!this.cameras?.main) return;
@@ -6017,8 +6011,6 @@
         this.moveTarget = null;
         this.moveTargetRing.setVisible(false);
         this.moveStuckTimer = 0;
-        this.moveTotalStuckTimer = 0;
-        this.moveDetourTimer = 0;
       } else if (this.moveTarget) {
         if (this.moveTarget.autoTalkNpcId) {
           const targetNpc = BARRINHA_NPCS.find((n) => n.id === this.moveTarget?.autoTalkNpcId);
@@ -6059,39 +6051,18 @@
             if (targetSp) this.openSignpostScroll(targetSp);
           }
         } else {
-          if (movedSpeed < 32) {
+          if (movedSpeed < 35) {
             this.moveStuckTimer += dt;
-            this.moveTotalStuckTimer += dt;
           } else {
-            this.moveStuckTimer = Math.max(0, this.moveStuckTimer - dt * 2.5);
-            if (this.moveDetourTimer <= 0) {
-              this.moveTotalStuckTimer = Math.max(0, this.moveTotalStuckTimer - dt * 1.5);
-            }
-          }
-          if (this.moveStuckTimer >= 0.16 && this.moveDetourTimer <= 0) {
-            this.moveDetourTimer = 0.36;
             this.moveStuckTimer = 0;
-            this.moveDetourSign = -this.moveDetourSign;
           }
-          if (this.moveTotalStuckTimer >= 1.05) {
+          if (this.moveStuckTimer >= 0.22) {
             this.moveTarget = null;
             this.moveTargetRing.setVisible(false);
             this.moveStuckTimer = 0;
-            this.moveTotalStuckTimer = 0;
-            this.moveDetourTimer = 0;
           } else {
-            const dirX = dx / dist;
-            const dirY = dy / dist;
-            if (this.moveDetourTimer > 0) {
-              this.moveDetourTimer -= dt;
-              const perpX = -dirY * this.moveDetourSign;
-              const perpY = dirX * this.moveDetourSign;
-              vx = dirX * 0.25 + perpX * 0.95;
-              vy = dirY * 0.25 + perpY * 0.95;
-            } else {
-              vx = dirX;
-              vy = dirY;
-            }
+            vx = dx / dist;
+            vy = dy / dist;
             this.moveTargetRing.setScale(1 + Math.sin(this.elapsedTime * 8) * 0.14);
           }
         }
