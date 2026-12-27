@@ -3861,9 +3861,15 @@
       __publicField(this, "cursors");
       __publicField(this, "keys");
       __publicField(this, "prevGamepadInteract", false);
-      // Tap/click-to-walk target
+      // Tap/click-to-walk target with obstacle detour & anti-stuck protection
       __publicField(this, "moveTarget", null);
       __publicField(this, "moveTargetRing");
+      __publicField(this, "movePrevX", 0);
+      __publicField(this, "movePrevY", 0);
+      __publicField(this, "moveStuckTimer", 0);
+      __publicField(this, "moveTotalStuckTimer", 0);
+      __publicField(this, "moveDetourTimer", 0);
+      __publicField(this, "moveDetourSign", 1);
       __publicField(this, "onResizeBound");
       __publicField(this, "elapsedTime", 0);
     }
@@ -5067,9 +5073,20 @@
         const onClick = (pointer) => {
           if (this.phase !== "playing") return;
           pointer.event?.stopPropagation?.();
-          this.moveTarget = null;
-          this.moveTargetRing.setVisible(false);
-          this.openSignpostScroll(cfg);
+          const dist = import_phaser.default.Math.Distance.Between(this.player.x, this.player.y, cfg.x, cfg.y);
+          if (dist <= INTERACT_RADIUS) {
+            this.moveTarget = null;
+            this.moveTargetRing.setVisible(false);
+            this.openSignpostScroll(cfg);
+          } else {
+            const angle = import_phaser.default.Math.Angle.Between(cfg.x, cfg.y, this.player.x, this.player.y);
+            this.setMoveTarget(
+              cfg.x + Math.cos(angle) * 52,
+              cfg.y + Math.sin(angle) * 52,
+              void 0,
+              cfg.id
+            );
+          }
         };
         const onOver = () => {
           entity.hovered = true;
@@ -5114,10 +5131,16 @@
         this.setMoveTarget(clampedX, clampedY);
       });
     }
-    setMoveTarget(x, y, autoTalkNpcId) {
-      this.moveTarget = { x, y, autoTalkNpcId };
+    setMoveTarget(x, y, autoTalkNpcId, autoReadSignpostId) {
+      this.moveTarget = { x, y, autoTalkNpcId, autoReadSignpostId };
       this.moveTargetRing.setPosition(x, y);
       this.moveTargetRing.setVisible(true);
+      this.movePrevX = this.player?.x ?? x;
+      this.movePrevY = this.player?.y ?? y;
+      this.moveStuckTimer = 0;
+      this.moveTotalStuckTimer = 0;
+      this.moveDetourTimer = 0;
+      this.moveDetourSign = 1;
     }
     handleResize(width, height) {
       if (!this.cameras?.main) return;
@@ -5993,22 +6016,84 @@
       if (vx !== 0 || vy !== 0) {
         this.moveTarget = null;
         this.moveTargetRing.setVisible(false);
+        this.moveStuckTimer = 0;
+        this.moveTotalStuckTimer = 0;
+        this.moveDetourTimer = 0;
       } else if (this.moveTarget) {
+        if (this.moveTarget.autoTalkNpcId) {
+          const targetNpc = BARRINHA_NPCS.find((n) => n.id === this.moveTarget?.autoTalkNpcId);
+          if (targetNpc && import_phaser.default.Math.Distance.Between(this.player.x, this.player.y, targetNpc.x, targetNpc.y) <= INTERACT_RADIUS - 12) {
+            this.moveTarget = null;
+            this.moveTargetRing.setVisible(false);
+            this.openNpcDialog(targetNpc);
+          }
+        } else if (this.moveTarget.autoReadSignpostId) {
+          const targetSp = BARRINHA_SIGNPOSTS.find(
+            (s) => s.id === this.moveTarget?.autoReadSignpostId
+          );
+          if (targetSp && import_phaser.default.Math.Distance.Between(this.player.x, this.player.y, targetSp.x, targetSp.y) <= INTERACT_RADIUS - 18) {
+            this.moveTarget = null;
+            this.moveTargetRing.setVisible(false);
+            this.openSignpostScroll(targetSp);
+          }
+        }
+      }
+      if (vx === 0 && vy === 0 && this.moveTarget) {
         const dx = this.moveTarget.x - this.player.x;
         const dy = this.moveTarget.y - this.player.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < 14) {
+        const movedDist = Math.hypot(this.player.x - this.movePrevX, this.player.y - this.movePrevY);
+        const movedSpeed = dt > 0 ? movedDist / dt : PLAYER_SPEED;
+        this.movePrevX = this.player.x;
+        this.movePrevY = this.player.y;
+        if (dist < 16) {
           const autoNpcId = this.moveTarget.autoTalkNpcId;
+          const autoSignId = this.moveTarget.autoReadSignpostId;
           this.moveTarget = null;
           this.moveTargetRing.setVisible(false);
           if (autoNpcId) {
             const targetNpc = BARRINHA_NPCS.find((n) => n.id === autoNpcId);
             if (targetNpc) this.openNpcDialog(targetNpc);
+          } else if (autoSignId) {
+            const targetSp = BARRINHA_SIGNPOSTS.find((s) => s.id === autoSignId);
+            if (targetSp) this.openSignpostScroll(targetSp);
           }
         } else {
-          vx = dx / dist;
-          vy = dy / dist;
-          this.moveTargetRing.setScale(1 + Math.sin(this.elapsedTime * 8) * 0.14);
+          if (movedSpeed < 32) {
+            this.moveStuckTimer += dt;
+            this.moveTotalStuckTimer += dt;
+          } else {
+            this.moveStuckTimer = Math.max(0, this.moveStuckTimer - dt * 2.5);
+            if (this.moveDetourTimer <= 0) {
+              this.moveTotalStuckTimer = Math.max(0, this.moveTotalStuckTimer - dt * 1.5);
+            }
+          }
+          if (this.moveStuckTimer >= 0.16 && this.moveDetourTimer <= 0) {
+            this.moveDetourTimer = 0.36;
+            this.moveStuckTimer = 0;
+            this.moveDetourSign = -this.moveDetourSign;
+          }
+          if (this.moveTotalStuckTimer >= 1.05) {
+            this.moveTarget = null;
+            this.moveTargetRing.setVisible(false);
+            this.moveStuckTimer = 0;
+            this.moveTotalStuckTimer = 0;
+            this.moveDetourTimer = 0;
+          } else {
+            const dirX = dx / dist;
+            const dirY = dy / dist;
+            if (this.moveDetourTimer > 0) {
+              this.moveDetourTimer -= dt;
+              const perpX = -dirY * this.moveDetourSign;
+              const perpY = dirX * this.moveDetourSign;
+              vx = dirX * 0.25 + perpX * 0.95;
+              vy = dirY * 0.25 + perpY * 0.95;
+            } else {
+              vx = dirX;
+              vy = dirY;
+            }
+            this.moveTargetRing.setScale(1 + Math.sin(this.elapsedTime * 8) * 0.14);
+          }
         }
       }
       const len = Math.hypot(vx, vy);
