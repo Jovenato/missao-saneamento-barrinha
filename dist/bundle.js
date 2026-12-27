@@ -50,7 +50,16 @@
       __publicField(this, "bgmStarted", false);
       __publicField(this, "muted", false);
       __publicField(this, "masterVolume", 0.7);
-      __publicField(this, "bgmEl", null);
+      // Web Audio API (sample-accurate gapless BGM loop on mobile & desktop!)
+      __publicField(this, "audioCtx", null);
+      __publicField(this, "bgmGain", null);
+      __publicField(this, "bgmBuffer", null);
+      __publicField(this, "bgmLoopStart", 0);
+      __publicField(this, "bgmLoopEnd", 0);
+      __publicField(this, "bgmSource", null);
+      __publicField(this, "bgmLoadingPromise", null);
+      // Fallback HTMLAudioElement if Web Audio fetch fails (e.g. file://)
+      __publicField(this, "fallbackBgmEl", null);
       __publicField(this, "sfxUrls", {});
       __publicField(this, "lastPlayedAt", /* @__PURE__ */ new Map());
       try {
@@ -68,7 +77,48 @@
       }
     }
     getEffectiveBgmVolume() {
+      if (this.muted || this.masterVolume <= 1e-3) return 0;
       return Math.max(0, Math.min(1, 0.42 * this.masterVolume));
+    }
+    ensureAudioContext() {
+      if (this.audioCtx) return this.audioCtx;
+      const AudioCtxCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtxCtor) return null;
+      try {
+        this.audioCtx = new AudioCtxCtor();
+        this.bgmGain = this.audioCtx.createGain();
+        this.bgmGain.gain.value = this.getEffectiveBgmVolume();
+        this.bgmGain.connect(this.audioCtx.destination);
+        return this.audioCtx;
+      } catch {
+        return null;
+      }
+    }
+    computeTrimmedLoopPoints(buffer) {
+      const threshold = 4e-3;
+      const len = buffer.length;
+      const chCount = buffer.numberOfChannels;
+      let firstNonSilent = 0;
+      let lastNonSilent = len - 1;
+      outerStart: for (let i = 0; i < len; i++) {
+        for (let c = 0; c < chCount; c++) {
+          if (Math.abs(buffer.getChannelData(c)[i]) > threshold) {
+            firstNonSilent = i;
+            break outerStart;
+          }
+        }
+      }
+      outerEnd: for (let i = len - 1; i > firstNonSilent; i--) {
+        for (let c = 0; c < chCount; c++) {
+          if (Math.abs(buffer.getChannelData(c)[i]) > threshold) {
+            lastNonSilent = i;
+            break outerEnd;
+          }
+        }
+      }
+      const start = firstNonSilent / buffer.sampleRate;
+      const end = Math.max(start + 0.5, (lastNonSilent + 1) / buffer.sampleRate);
+      return { start, end };
     }
     async preload() {
       if (this.loaded) return;
@@ -81,24 +131,98 @@
         wrong: "assets/audio/sfx_wrong.wav",
         fanfare: "assets/audio/sfx_fanfare.wav"
       };
+      const ctx = this.ensureAudioContext();
+      if (ctx) {
+        this.bgmLoadingPromise = fetch("assets/audio/bgm_barrinha.mp3").then((res) => {
+          if (!res.ok) throw new Error("BGM fetch failed");
+          return res.arrayBuffer();
+        }).then((arr) => ctx.decodeAudioData(arr)).then((decoded) => {
+          this.bgmBuffer = decoded;
+          const pts = this.computeTrimmedLoopPoints(decoded);
+          this.bgmLoopStart = pts.start;
+          this.bgmLoopEnd = pts.end;
+          if (this.bgmStarted && !this.bgmSource) {
+            this.startWebAudioBgm();
+          }
+        }).catch(() => {
+          this.initFallbackBgm();
+        });
+      } else {
+        this.initFallbackBgm();
+      }
+    }
+    initFallbackBgm() {
+      if (this.fallbackBgmEl) return;
       const bgm = new Audio("assets/audio/bgm_barrinha.mp3");
       bgm.loop = true;
       bgm.volume = this.getEffectiveBgmVolume();
       bgm.muted = this.muted || this.masterVolume <= 1e-3;
       bgm.preload = "auto";
-      this.bgmEl = bgm;
+      this.fallbackBgmEl = bgm;
+      if (this.bgmStarted) {
+        void bgm.play().catch(() => {
+        });
+      }
+    }
+    startWebAudioBgm() {
+      if (!this.audioCtx || !this.bgmGain || !this.bgmBuffer || this.bgmSource) return;
+      try {
+        const src = this.audioCtx.createBufferSource();
+        src.buffer = this.bgmBuffer;
+        src.loop = true;
+        src.loopStart = this.bgmLoopStart;
+        src.loopEnd = this.bgmLoopEnd;
+        src.connect(this.bgmGain);
+        this.bgmGain.gain.setValueAtTime(this.getEffectiveBgmVolume(), this.audioCtx.currentTime);
+        src.start(0, this.bgmLoopStart);
+        this.bgmSource = src;
+      } catch {
+        this.initFallbackBgm();
+      }
     }
     unlockAndStartBgm() {
-      if (!this.bgmEl) {
+      if (!this.loaded) {
         void this.preload();
       }
-      if (!this.bgmStarted && this.bgmEl) {
-        this.bgmStarted = true;
-        this.bgmEl.muted = this.muted || this.masterVolume <= 1e-3;
-        this.bgmEl.volume = this.getEffectiveBgmVolume();
-        void this.bgmEl.play().catch(() => {
+      this.bgmStarted = true;
+      const ctx = this.ensureAudioContext();
+      if (ctx) {
+        if (ctx.state === "suspended") {
+          void ctx.resume().then(() => {
+            if (this.bgmBuffer && !this.bgmSource) {
+              this.startWebAudioBgm();
+            }
+          });
+        }
+        if (this.bgmBuffer && !this.bgmSource) {
+          this.startWebAudioBgm();
+          return;
+        }
+        if (this.bgmLoadingPromise) return;
+      }
+      if (!this.fallbackBgmEl) {
+        this.initFallbackBgm();
+      }
+      if (this.fallbackBgmEl && this.fallbackBgmEl.paused) {
+        this.fallbackBgmEl.muted = this.muted || this.masterVolume <= 1e-3;
+        this.fallbackBgmEl.volume = this.getEffectiveBgmVolume();
+        void this.fallbackBgmEl.play().catch(() => {
           this.bgmStarted = false;
         });
+      }
+    }
+    applyBgmVolume() {
+      const vol = this.getEffectiveBgmVolume();
+      if (this.bgmGain && this.audioCtx) {
+        this.bgmGain.gain.setTargetAtTime(vol, this.audioCtx.currentTime, 0.02);
+      }
+      if (this.fallbackBgmEl) {
+        this.fallbackBgmEl.volume = vol;
+        this.fallbackBgmEl.muted = vol <= 1e-3;
+        if (vol > 1e-3 && this.fallbackBgmEl.paused && this.bgmStarted) {
+          void this.fallbackBgmEl.play().catch(() => {
+          });
+        }
       }
     }
     playSfx(key, opts = {}) {
@@ -146,14 +270,7 @@
         localStorage.setItem(MUTE_STORAGE_KEY, this.muted ? "1" : "0");
       } catch {
       }
-      if (this.bgmEl) {
-        this.bgmEl.volume = this.getEffectiveBgmVolume();
-        this.bgmEl.muted = this.muted || this.masterVolume <= 1e-3;
-        if (!this.bgmEl.muted && this.bgmEl.paused && this.bgmStarted) {
-          void this.bgmEl.play().catch(() => {
-          });
-        }
-      }
+      this.applyBgmVolume();
       return this.masterVolume;
     }
     getVolume() {
@@ -172,14 +289,7 @@
         localStorage.setItem(MUTE_STORAGE_KEY, this.muted ? "1" : "0");
       } catch {
       }
-      if (this.bgmEl) {
-        this.bgmEl.volume = this.getEffectiveBgmVolume();
-        this.bgmEl.muted = this.muted || this.masterVolume <= 1e-3;
-        if (!this.bgmEl.muted && this.bgmEl.paused && this.bgmStarted) {
-          void this.bgmEl.play().catch(() => {
-          });
-        }
-      }
+      this.applyBgmVolume();
       return this.muted;
     }
     isMuted() {
@@ -6679,6 +6789,13 @@
             await docEl.requestFullscreen();
           } else if (docEl.webkitRequestFullscreen) {
             await docEl.webkitRequestFullscreen();
+          }
+          if (this.isTouchDevice) {
+            try {
+              const orient = screen.orientation;
+              await orient?.lock?.("landscape");
+            } catch {
+            }
           }
         }
       } catch {
