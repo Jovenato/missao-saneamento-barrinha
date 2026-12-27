@@ -746,8 +746,8 @@
         "Fechar tudo na casa e observar se o hidr\xF4metro gira"
       ],
       correctIndex: 3,
-      hint: "Dica: Sem nenhum ponto de consumo aberto (inclusive a boia da caixa d\u2019\xE1gua), o ponteiro ou a estrelinha do medidor deveria ficar completamente parado.",
-      successNote: "Com todas as torneiras fechadas e a boia da caixa travada, se o hidr\xF4metro continuar girando h\xE1 forte indicativo de vazamento nas instala\xE7\xF5es internas."
+      hint: "Dica: Sem nenhum ponto de consumo aberto (inclusive a boia do reservat\xF3rio), o ponteiro ou a estrelinha do medidor deveria ficar completamente parado.",
+      successNote: "Com todas as torneiras fechadas e a boia do reservat\xF3rio travada, se o hidr\xF4metro continuar girando h\xE1 forte indicativo de vazamento nas instala\xE7\xF5es internas."
     },
     {
       prompt: "A partir de qual ponto a manuten\xE7\xE3o da tubula\xE7\xE3o de \xE1gua passa a ser responsabilidade exclusiva do morador/propriet\xE1rio?",
@@ -811,7 +811,7 @@
       successNote: "O cliente deve instalar previamente o padr\xE3o de liga\xE7\xE3o (caixa de prote\xE7\xE3o) no alinhamento do im\xF3vel conforme as normas t\xE9cnicas, evitando reprova\xE7\xE3o na vistoria."
     },
     {
-      prompt: "Por que o regulamento recomenda e exige que todo im\xF3vel possua reservat\xF3rio domiciliar (caixa d\u2019\xE1gua) com capacidade m\xEDnima para 24 horas de consumo?",
+      prompt: "Por que o regulamento recomenda e exige que todo im\xF3vel possua reservat\xF3rio domiciliar com capacidade m\xEDnima para 24 horas de consumo?",
       options: [
         "Para elevar o valor venal do im\xF3vel junto ao IPTU",
         "Para substituir a fun\xE7\xE3o do hidr\xF4metro na medi\xE7\xE3o",
@@ -878,7 +878,7 @@
         "Possuir dois banheiros conectados na mesma resid\xEAncia",
         "Utilizar \xE1gua de chuva armazenada para lavar a cal\xE7ada",
         "Desviar o cano antes do hidr\xF4metro sem medir o consumo",
-        "Instalar uma caixa d\u2019\xE1gua com volume acima da m\xE9dia"
+        "Instalar um reservat\xF3rio com volume acima da m\xE9dia"
       ],
       correctIndex: 2,
       hint: "Dica: Essa fraude busca consumir \xE1gua da rede p\xFAblica fazendo o fluxo contornar o aparelho respons\xE1vel por registrar o volume gasto.",
@@ -1055,7 +1055,7 @@
         "Um tanque pulm\xE3o destinado ao preparo e dilui\xE7\xE3o de produtos qu\xEDmicos"
       ],
       correctIndex: 0,
-      hint: "Dica: Em \xE1reas mais elevadas ou distantes do reservat\xF3rio, a gravidade sozinha muitas vezes n\xE3o d\xE1 for\xE7a suficiente para encher as caixas d\u2019\xE1gua.",
+      hint: "Dica: Em \xE1reas mais elevadas ou distantes do reservat\xF3rio p\xFAblico, a gravidade sozinha muitas vezes n\xE3o d\xE1 for\xE7a suficiente para encher os reservat\xF3rios dos im\xF3veis.",
       successNote: "O booster pressuriza diretamente a rede de distribui\xE7\xE3o, garantindo vaz\xE3o e press\xE3o adequadas em pontos altos ou extremos da cidade."
     },
     {
@@ -1961,7 +1961,7 @@
     },
     // Bloco G: Reservatórios e Conservação da Água Tratada
     {
-      prompt: "Qual \xE9 a frequ\xEAncia m\xEDnima recomendada para a limpeza e desinfec\xE7\xE3o dos reservat\xF3rios p\xFAblicos de \xE1gua tratada (e tamb\xE9m das caixas d\u2019\xE1gua residenciais)?",
+      prompt: "Qual \xE9 a frequ\xEAncia m\xEDnima recomendada para a limpeza e desinfec\xE7\xE3o dos reservat\xF3rios p\xFAblicos de \xE1gua tratada (e tamb\xE9m dos reservat\xF3rios residenciais)?",
       options: [
         "A cada 24 meses (bienalmente)",
         "A cada 6 meses (semestralmente)",
@@ -1970,7 +1970,7 @@
       ],
       correctIndex: 1,
       hint: "Dica: A recomenda\xE7\xE3o sanit\xE1ria padr\xE3o prev\xEA realizar esse procedimento duas vezes por ano para evitar ac\xFAmulo de sedimentos e forma\xE7\xE3o de biofilmes.",
-      successNote: "Limpar e desinfetar reservat\xF3rios p\xFAblicos e caixas d\u2019\xE1gua a cada 6 meses remove sedimentos do fundo e impede a prolifera\xE7\xE3o de biofilmes e microrganismos."
+      successNote: "Limpar e desinfetar reservat\xF3rios p\xFAblicos e domiciliares a cada 6 meses remove sedimentos do fundo e impede a prolifera\xE7\xE3o de biofilmes e microrganismos."
     },
     {
       prompt: "Quais cuidados estruturais s\xE3o essenciais em um reservat\xF3rio p\xFAblico de \xE1gua tratada para evitar contamina\xE7\xE3o externa?",
@@ -2134,13 +2134,13 @@
       prompt: "Qual \xE9 o papel educativo do setor de Tratamento de \xC1gua junto \xE0 popula\xE7\xE3o de Barrinha?",
       options: [
         "Restringir a divulga\xE7\xE3o de laudos t\xE9cnicos para evitar interpreta\xE7\xF5es erradas",
-        "Dar transpar\xEAncia aos laudos e orientar sobre a limpeza das caixas d\u2019\xE1gua",
+        "Dar transpar\xEAncia aos laudos e orientar sobre a limpeza de reservat\xF3rios",
         "Desestimular o uso de filtros dom\xE9sticos por serem dispens\xE1veis na cidade",
         "Assumir o atendimento comercial de faturas, religa\xE7\xF5es e parcelamentos"
       ],
       correctIndex: 1,
       hint: "Dica: A concession\xE1ria garante qualidade at\xE9 o hidr\xF4metro, mas manter a \xE1gua segura dentro do im\xF3vel depende tamb\xE9m de informa\xE7\xE3o clara e cuidado do morador.",
-      successNote: "Transpar\xEAncia nos laudos e orienta\xE7\xE3o sobre a limpeza semestral das caixas d\u2019\xE1gua unem concession\xE1ria e moradores na prote\xE7\xE3o da sa\xFAde p\xFAblica."
+      successNote: "Transpar\xEAncia nos laudos e orienta\xE7\xE3o sobre a limpeza semestral dos reservat\xF3rios domiciliares unem concession\xE1ria e moradores na prote\xE7\xE3o da sa\xFAde p\xFAblica."
     }
   ];
 
@@ -2721,7 +2721,7 @@
     {
       prompt: "Por que medicamentos vencidos, tintas, solventes e produtos qu\xEDmicos dom\xE9sticos n\xE3o devem ser descartados no vaso sanit\xE1rio?",
       options: [
-        "Porque sobem pela tubula\xE7\xE3o de retorno e entopem a caixa d\u2019\xE1gua dos im\xF3veis",
+        "Porque sobem pela tubula\xE7\xE3o de retorno e entopem o reservat\xF3rio dos im\xF3veis",
         "Porque alteram apenas o cheiro do banheiro sem afetar a rede p\xFAblica externa",
         "Porque elevam automaticamente a tarifa mensal cobrada na fatura de esgoto",
         "Porque n\xE3o s\xE3o bem removidos na ETE, afetam bact\xE9rias e contaminam os rios"
@@ -2850,7 +2850,7 @@
         "Controlar o excesso de press\xE3o na rede, evitando rompimentos e vazamentos",
         "Interromper totalmente o fornecimento de \xE1gua nas madrugadas de baixo uso",
         "Reter areia e s\xF3lidos finos antes de a \xE1gua entrar nos ramais dos im\xF3veis",
-        "Acelerar o escoamento da \xE1gua para encher caixas d\u2019\xE1gua em bairros altos"
+        "Acelerar o escoamento da \xE1gua para encher reservat\xF3rios em bairros altos"
       ],
       correctIndex: 0,
       hint: "Dica: Nas partes mais baixas da cidade, o desn\xEDvel aumenta muito a for\xE7a da \xE1gua sobre os canos e boias residenciais.",
@@ -2865,7 +2865,7 @@
         "M\xEDnima din\xE2mica de 40 mca e m\xE1xima est\xE1tica de 120 mca nos ramais"
       ],
       correctIndex: 1,
-      hint: "Dica: Abaixo do limite inferior a \xE1gua n\xE3o sobe com for\xE7a at\xE9 a caixa d\u2019\xE1gua; acima do limite superior os tubos sofrem rompimentos frequentes.",
+      hint: "Dica: Abaixo do limite inferior a \xE1gua n\xE3o sobe com for\xE7a at\xE9 o reservat\xF3rio; acima do limite superior os tubos sofrem rompimentos frequentes.",
       successNote: "A ABNT NBR 12218 estabelece m\xEDnimo de 10 mca din\xE2micos (garantindo abastecimento adequado) e m\xE1ximo de 50 mca est\xE1ticos (protegendo a tubula\xE7\xE3o)."
     },
     {
@@ -2958,7 +2958,7 @@
       options: [
         "O registro de gaveta instalado junto ao cavalete do hidr\xF4metro de \xE1gua",
         "A caixa de inspe\xE7\xE3o na cal\xE7ada, verificando se est\xE1 seca ou cheia",
-        "A caixa d\u2019\xE1gua superior do im\xF3vel, medindo o n\xEDvel de boia e a vaz\xE3o",
+        "O reservat\xF3rio superior do im\xF3vel, medindo o n\xEDvel de boia e a vaz\xE3o",
         "A boca de lobo da esquina, observando se h\xE1 retorno de \xE1gua da chuva"
       ],
       correctIndex: 1,
@@ -3386,7 +3386,7 @@
         icon: "\u{1F4A7}",
         color: "#38bdf8"
       },
-      greeting: "Boas-vindas \xE0 Barrinha Saneamento! Aqui na ETA e na Caixa d\u2019\xC1gua cuidamos da qualidade de cada gota distribu\xEDda.",
+      greeting: "Boas-vindas \xE0 Barrinha Saneamento! Aqui na ETA e no Reservat\xF3rio cuidamos da qualidade de cada gota distribu\xEDda.",
       completionNote: "Excelente! Voc\xEA concluiu o desafio de Tratamento de \xC1gua (ETA) e conquistou o distintivo \xC1gua Pot\xE1vel.",
       questions: ETA_QUESTIONS
     },
@@ -3593,7 +3593,7 @@
     },
     {
       id: "sign_eta",
-      title: "Caixa d\u2019\xC1gua & ETA",
+      title: "Reservat\xF3rio & ETA",
       subtitle: "Os bastidores da \xE1gua pot\xE1vel que chega \xE0s torneiras",
       icon: "\u{1F4A7}",
       x: 222,
@@ -3616,8 +3616,8 @@
         },
         {
           icon: "\u{1F9FC}",
-          title: "Cuidado com a Caixa d\u2019\xC1gua",
-          content: "A concession\xE1ria garante a qualidade da \xE1gua at\xE9 o hidr\xF4metro. Dentro de casa, manter a caixa d\u2019\xE1gua tampada e higieniz\xE1-la a cada 6 meses \xE9 essencial para preservar essa potabilidade."
+          title: "Cuidado com o Reservat\xF3rio Domiciliar",
+          content: "A concession\xE1ria garante a qualidade da \xE1gua at\xE9 o hidr\xF4metro. Dentro de casa, manter o reservat\xF3rio tampado e higieniz\xE1-lo a cada 6 meses \xE9 essencial para preservar essa potabilidade."
         }
       ]
     },
@@ -3662,7 +3662,7 @@
         {
           icon: "\u{1F50E}",
           title: "Teste Caseiro de Vazamento",
-          content: "Feche todas as torneiras e registros da casa (inclusive a boia da caixa d\u2019\xE1gua) e observe o visor do hidr\xF4metro: se a estrelinha ou os n\xFAmeros vermelhos continuarem girando, h\xE1 vazamento na tubula\xE7\xE3o interna!"
+          content: "Feche todas as torneiras e registros da casa (inclusive a boia do reservat\xF3rio) e observe o visor do hidr\xF4metro: se a estrelinha ou os n\xFAmeros vermelhos continuarem girando, h\xE1 vazamento na tubula\xE7\xE3o interna!"
         },
         {
           icon: "\u{1F373}",
@@ -3732,7 +3732,7 @@
         {
           icon: "\u{1F4CA}",
           title: "Press\xE3o Ideal: 10 a 50 mca",
-          content: "Abaixo de 10 mca a \xE1gua chega fraca \xE0s caixas d\u2019\xE1gua; acima de 50 mca os canos arrebentam com frequ\xEAncia. V\xE1lvulas Redutoras de Press\xE3o (VRPs) e setores DMCs mant\xEAm a rede equilibrada."
+          content: "Abaixo de 10 mca a \xE1gua chega fraca aos reservat\xF3rios; acima de 50 mca os canos arrebentam com frequ\xEAncia. V\xE1lvulas Redutoras de Press\xE3o (VRPs) e setores DMCs mant\xEAm a rede equilibrada."
         },
         {
           icon: "\u{1F9BA}",
@@ -4283,7 +4283,7 @@
         { x: 680, y: 690, w: 80, h: 175 },
         // West avenue toward ETA & Manutenção de Redes
         { x: 245, y: 515, w: 290, h: 68 },
-        // Spur north to Caixa d'Água & Tratamento de Água (ETA)
+        // Spur north to Reservatório & Tratamento de Água (ETA)
         { x: 245, y: 345, w: 145, h: 195 },
         // Spur south to Manutenção de Redes
         { x: 260, y: 560, w: 135, h: 225 },
@@ -4545,7 +4545,7 @@
         { key: "tree_ipe", x: 920, y: 215, scale: 0.47 },
         { key: "tree_green", x: 435, y: 140, scale: 0.43 },
         { key: "tree_green", x: 1015, y: 180, scale: 0.45 },
-        // Around Caixa d'Água & ETA
+        // Around Reservatório & ETA
         { key: "tree_green", x: 88, y: 205, scale: 0.45 },
         { key: "tree_ipe", x: 95, y: 435, scale: 0.44 },
         // Framing Praça Central
