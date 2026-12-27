@@ -44,23 +44,34 @@
   // src/audio.ts
   var MUTE_STORAGE_KEY = "barrinha_saneamento_muted";
   var VOLUME_STORAGE_KEY = "barrinha_saneamento_volume";
+  var SFX_FILES = {
+    step: "assets/audio/sfx_step.wav",
+    dialog: "assets/audio/sfx_dialog.wav",
+    blip: "assets/audio/sfx_blip.wav",
+    correct: "assets/audio/sfx_correct.wav",
+    wrong: "assets/audio/sfx_wrong.wav",
+    fanfare: "assets/audio/sfx_fanfare.wav"
+  };
   var GameAudio = class {
     constructor() {
       __publicField(this, "loaded", false);
       __publicField(this, "bgmStarted", false);
       __publicField(this, "muted", false);
       __publicField(this, "masterVolume", 0.7);
-      // Web Audio API (sample-accurate gapless BGM loop on mobile & desktop!)
+      // Unified Web Audio API graph for BGM + ALL SFX (eliminates mobile audio-ducking oscillation!)
       __publicField(this, "audioCtx", null);
+      __publicField(this, "masterGain", null);
       __publicField(this, "bgmGain", null);
+      __publicField(this, "sfxGain", null);
       __publicField(this, "bgmBuffer", null);
       __publicField(this, "bgmLoopStart", 0);
       __publicField(this, "bgmLoopEnd", 0);
       __publicField(this, "bgmSource", null);
       __publicField(this, "bgmLoadingPromise", null);
-      // Fallback HTMLAudioElement if Web Audio fetch fails (e.g. file://)
+      __publicField(this, "sfxBuffers", /* @__PURE__ */ new Map());
+      // Fallback HTMLAudioElement only if Web Audio fetch fails (e.g. file://)
       __publicField(this, "fallbackBgmEl", null);
-      __publicField(this, "sfxUrls", {});
+      __publicField(this, "useFallbackSfx", false);
       __publicField(this, "lastPlayedAt", /* @__PURE__ */ new Map());
       try {
         this.muted = localStorage.getItem(MUTE_STORAGE_KEY) === "1";
@@ -76,9 +87,9 @@
         this.masterVolume = 0.7;
       }
     }
-    getEffectiveBgmVolume() {
+    getEffectiveMaster() {
       if (this.muted || this.masterVolume <= 1e-3) return 0;
-      return Math.max(0, Math.min(1, 0.42 * this.masterVolume));
+      return Math.max(0, Math.min(1, this.masterVolume));
     }
     ensureAudioContext() {
       if (this.audioCtx) return this.audioCtx;
@@ -86,9 +97,15 @@
       if (!AudioCtxCtor) return null;
       try {
         this.audioCtx = new AudioCtxCtor();
+        this.masterGain = this.audioCtx.createGain();
+        this.masterGain.gain.value = this.getEffectiveMaster();
+        this.masterGain.connect(this.audioCtx.destination);
         this.bgmGain = this.audioCtx.createGain();
-        this.bgmGain.gain.value = this.getEffectiveBgmVolume();
-        this.bgmGain.connect(this.audioCtx.destination);
+        this.bgmGain.gain.value = 0.4;
+        this.bgmGain.connect(this.masterGain);
+        this.sfxGain = this.audioCtx.createGain();
+        this.sfxGain.gain.value = 0.85;
+        this.sfxGain.connect(this.masterGain);
         return this.audioCtx;
       } catch {
         return null;
@@ -123,40 +140,43 @@
     async preload() {
       if (this.loaded) return;
       this.loaded = true;
-      this.sfxUrls = {
-        step: "assets/audio/sfx_step.wav",
-        dialog: "assets/audio/sfx_dialog.wav",
-        blip: "assets/audio/sfx_blip.wav",
-        correct: "assets/audio/sfx_correct.wav",
-        wrong: "assets/audio/sfx_wrong.wav",
-        fanfare: "assets/audio/sfx_fanfare.wav"
-      };
       const ctx = this.ensureAudioContext();
-      if (ctx) {
-        this.bgmLoadingPromise = fetch("assets/audio/bgm_barrinha.mp3").then((res) => {
-          if (!res.ok) throw new Error("BGM fetch failed");
+      if (!ctx) {
+        this.useFallbackSfx = true;
+        this.initFallbackBgm();
+        return;
+      }
+      this.bgmLoadingPromise = fetch("assets/audio/bgm_barrinha.mp3").then((res) => {
+        if (!res.ok) throw new Error("BGM fetch failed");
+        return res.arrayBuffer();
+      }).then((arr) => ctx.decodeAudioData(arr)).then((decoded) => {
+        this.bgmBuffer = decoded;
+        const pts = this.computeTrimmedLoopPoints(decoded);
+        this.bgmLoopStart = pts.start;
+        this.bgmLoopEnd = pts.end;
+        if (this.bgmStarted && !this.bgmSource) {
+          this.startWebAudioBgm();
+        }
+      }).catch(() => {
+        this.useFallbackSfx = true;
+        this.initFallbackBgm();
+      });
+      for (const [key, url] of Object.entries(SFX_FILES)) {
+        fetch(url).then((res) => {
+          if (!res.ok) throw new Error(`SFX ${key} fetch failed`);
           return res.arrayBuffer();
         }).then((arr) => ctx.decodeAudioData(arr)).then((decoded) => {
-          this.bgmBuffer = decoded;
-          const pts = this.computeTrimmedLoopPoints(decoded);
-          this.bgmLoopStart = pts.start;
-          this.bgmLoopEnd = pts.end;
-          if (this.bgmStarted && !this.bgmSource) {
-            this.startWebAudioBgm();
-          }
+          this.sfxBuffers.set(key, decoded);
         }).catch(() => {
-          this.initFallbackBgm();
         });
-      } else {
-        this.initFallbackBgm();
       }
     }
     initFallbackBgm() {
       if (this.fallbackBgmEl) return;
       const bgm = new Audio("assets/audio/bgm_barrinha.mp3");
       bgm.loop = true;
-      bgm.volume = this.getEffectiveBgmVolume();
-      bgm.muted = this.muted || this.masterVolume <= 1e-3;
+      bgm.volume = 0.4 * this.getEffectiveMaster();
+      bgm.muted = this.getEffectiveMaster() <= 1e-3;
       bgm.preload = "auto";
       this.fallbackBgmEl = bgm;
       if (this.bgmStarted) {
@@ -173,7 +193,6 @@
         src.loopStart = this.bgmLoopStart;
         src.loopEnd = this.bgmLoopEnd;
         src.connect(this.bgmGain);
-        this.bgmGain.gain.setValueAtTime(this.getEffectiveBgmVolume(), this.audioCtx.currentTime);
         src.start(0, this.bgmLoopStart);
         this.bgmSource = src;
       } catch {
@@ -204,61 +223,83 @@
         this.initFallbackBgm();
       }
       if (this.fallbackBgmEl && this.fallbackBgmEl.paused) {
-        this.fallbackBgmEl.muted = this.muted || this.masterVolume <= 1e-3;
-        this.fallbackBgmEl.volume = this.getEffectiveBgmVolume();
+        const m = this.getEffectiveMaster();
+        this.fallbackBgmEl.muted = m <= 1e-3;
+        this.fallbackBgmEl.volume = 0.4 * m;
         void this.fallbackBgmEl.play().catch(() => {
           this.bgmStarted = false;
         });
       }
     }
-    applyBgmVolume() {
-      const vol = this.getEffectiveBgmVolume();
-      if (this.bgmGain && this.audioCtx) {
-        this.bgmGain.gain.setTargetAtTime(vol, this.audioCtx.currentTime, 0.02);
+    applyMasterVolume() {
+      const m = this.getEffectiveMaster();
+      if (this.masterGain && this.audioCtx) {
+        this.masterGain.gain.setTargetAtTime(m, this.audioCtx.currentTime, 0.02);
       }
       if (this.fallbackBgmEl) {
-        this.fallbackBgmEl.volume = vol;
-        this.fallbackBgmEl.muted = vol <= 1e-3;
-        if (vol > 1e-3 && this.fallbackBgmEl.paused && this.bgmStarted) {
+        this.fallbackBgmEl.volume = 0.4 * m;
+        this.fallbackBgmEl.muted = m <= 1e-3;
+        if (m > 1e-3 && this.fallbackBgmEl.paused && this.bgmStarted) {
           void this.fallbackBgmEl.play().catch(() => {
           });
         }
       }
     }
     playSfx(key, opts = {}) {
-      if (this.muted || this.masterVolume <= 1e-3) return;
-      const url = this.sfxUrls[key];
-      if (!url) return;
+      const m = this.getEffectiveMaster();
+      if (m <= 1e-3) return;
       const minGapMs = opts.minGapMs ?? 70;
       const now = performance.now();
       const prev = this.lastPlayedAt.get(key) ?? 0;
       if (now - prev < minGapMs) return;
       this.lastPlayedAt.set(key, now);
-      try {
-        const el = new Audio(url);
-        el.volume = Math.max(0, Math.min(1, (opts.volume ?? 0.65) * this.masterVolume));
-        void el.play().catch(() => {
-        });
-      } catch {
+      const vol = Math.max(0, Math.min(1, opts.volume ?? 0.6));
+      const buf = this.sfxBuffers.get(key);
+      if (buf && this.audioCtx && this.sfxGain) {
+        if (this.audioCtx.state === "suspended") {
+          void this.audioCtx.resume();
+        }
+        try {
+          const src = this.audioCtx.createBufferSource();
+          src.buffer = buf;
+          const g = this.audioCtx.createGain();
+          g.gain.value = vol;
+          src.connect(g);
+          g.connect(this.sfxGain);
+          src.start(0);
+          return;
+        } catch {
+        }
+      }
+      if (this.useFallbackSfx) {
+        const url = SFX_FILES[key];
+        if (!url) return;
+        try {
+          const el = new Audio(url);
+          el.volume = Math.max(0, Math.min(1, vol * m));
+          void el.play().catch(() => {
+          });
+        } catch {
+        }
       }
     }
     playStep() {
-      this.playSfx("step", { volume: 0.34, minGapMs: 240 });
+      this.playSfx("step", { volume: 0.16, minGapMs: 280 });
     }
     playDialog() {
-      this.playSfx("dialog", { volume: 0.55, minGapMs: 120 });
+      this.playSfx("dialog", { volume: 0.48, minGapMs: 120 });
     }
     playBlip() {
-      this.playSfx("blip", { volume: 0.45, minGapMs: 60 });
+      this.playSfx("blip", { volume: 0.4, minGapMs: 60 });
     }
     playCorrect() {
-      this.playSfx("correct", { volume: 0.72, minGapMs: 120 });
+      this.playSfx("correct", { volume: 0.65, minGapMs: 120 });
     }
     playWrong() {
-      this.playSfx("wrong", { volume: 0.52, minGapMs: 120 });
+      this.playSfx("wrong", { volume: 0.48, minGapMs: 120 });
     }
     playFanfare() {
-      this.playSfx("fanfare", { volume: 0.78, minGapMs: 200 });
+      this.playSfx("fanfare", { volume: 0.72, minGapMs: 200 });
     }
     setVolume(volume) {
       this.masterVolume = Math.max(0, Math.min(1, volume));
@@ -270,7 +311,7 @@
         localStorage.setItem(MUTE_STORAGE_KEY, this.muted ? "1" : "0");
       } catch {
       }
-      this.applyBgmVolume();
+      this.applyMasterVolume();
       return this.masterVolume;
     }
     getVolume() {
@@ -289,7 +330,7 @@
         localStorage.setItem(MUTE_STORAGE_KEY, this.muted ? "1" : "0");
       } catch {
       }
-      this.applyBgmVolume();
+      this.applyMasterVolume();
       return this.muted;
     }
     isMuted() {
@@ -6770,6 +6811,12 @@
     }
     updateFullscreenButtons() {
       const active = this.isFullscreen();
+      if (this.isTouchDevice) {
+        const iconLabel = active ? "\u2715" : "\u26F6";
+        this.fullscreenBtn.textContent = iconLabel;
+        this.titleFullscreenBtn.textContent = active ? "\u2715 Sair" : "\u26F6 Tela Cheia";
+        return;
+      }
       const label = active ? "\u26F6 Sair" : "\u26F6 Tela Cheia";
       this.fullscreenBtn.textContent = label;
       this.titleFullscreenBtn.textContent = label;

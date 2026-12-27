@@ -1266,7 +1266,82 @@
       }
     }
 
-    @media (max-height: 460px) {
+    @media (max-height: 500px), (pointer: coarse) and (max-width: 960px) {
+      #ui-root {
+        padding: calc(6px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      #hud-bar {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 6px;
+        padding-left: 0;
+      }
+      .hud-group {
+        flex-wrap: nowrap;
+        gap: 5px;
+      }
+      .hud-location,
+      .hud-player-pill,
+      .badge-tray-label,
+      .hud-volume-pct,
+      #controls-hint {
+        display: none !important;
+      }
+      .hud-pill {
+        border-width: 2px;
+        border-radius: 8px;
+        padding: 4px 8px;
+        font-size: 11.5px;
+        gap: 5px;
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+      }
+      .badge-tray {
+        border-width: 2px;
+        border-radius: 8px;
+        padding: 3px 6px;
+        gap: 4px;
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+      }
+      .badge-slot {
+        width: 21px;
+        height: 21px;
+        font-size: 11px;
+      }
+      .hud-btn {
+        min-width: 36px;
+        min-height: 34px;
+        padding: 4px 8px;
+        border-width: 2px;
+        border-radius: 8px;
+        font-size: 11px;
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+      }
+      .hud-audio-box {
+        min-height: 34px;
+        padding: 2px 7px 2px 4px;
+        border-width: 2px;
+        border-radius: 8px;
+        gap: 4px;
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+      }
+      .hud-mute-icon {
+        min-width: 26px;
+        min-height: 26px;
+        font-size: 14px;
+        padding: 2px;
+      }
+      .hud-volume-slider {
+        width: 54px;
+      }
+      #bottom-bar {
+        justify-content: flex-end;
+      }
+      #interact-cta {
+        min-height: 40px;
+        padding: 7px 14px;
+        font-size: 12px;
+        border-width: 2.5px;
+      }
       #title-overlay {
         padding: 8px;
       }
@@ -1324,24 +1399,102 @@
         display: none;
       }
       .primary-btn {
-        min-height: 42px;
+        min-height: 40px;
         padding: 7px 20px;
         font-size: 14px;
       }
+      #quiz-overlay {
+        align-items: center;
+        padding: calc(6px + var(--safe-top)) calc(10px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      }
       .quiz-panel {
-        padding: 10px 14px;
+        padding: 10px 12px;
+        max-height: calc(100dvh - 14px);
       }
       .quiz-header {
-        margin-bottom: 8px;
+        margin-bottom: 6px;
         padding-bottom: 6px;
+        gap: 8px;
       }
       .npc-portrait-box {
-        width: 46px;
-        height: 46px;
+        width: 40px;
+        height: 40px;
       }
       .npc-portrait-box img {
-        width: 42px;
-        height: 42px;
+        width: 36px;
+        height: 36px;
+      }
+      .quiz-npc-name {
+        font-size: 14px;
+      }
+      .quiz-npc-role {
+        font-size: 11px;
+      }
+      .quiz-question {
+        font-size: 13.5px;
+        line-height: 1.32;
+        margin-bottom: 8px;
+      }
+      .quiz-options {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .quiz-option-btn {
+        min-height: 40px;
+        padding: 7px 9px;
+        font-size: 12.5px;
+        line-height: 1.25;
+        gap: 7px;
+      }
+      .opt-key {
+        width: 24px;
+        height: 24px;
+        font-size: 11px;
+      }
+      .quiz-feedback {
+        margin-top: 8px;
+        padding: 8px 10px;
+        font-size: 12.5px;
+      }
+      .continue-btn {
+        min-height: 36px;
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+      .scroll-paper {
+        padding: 10px 14px;
+      }
+      .scroll-header {
+        padding-bottom: 8px;
+        margin-bottom: 8px;
+      }
+      .scroll-seal {
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+      }
+      .scroll-title {
+        font-size: 14px;
+      }
+      .scroll-subtitle {
+        font-size: 11.5px;
+      }
+      .scroll-topics {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .scroll-topic-btn {
+        min-height: 38px;
+        padding: 6px 8px;
+        font-size: 12px;
+      }
+      .scroll-reader {
+        padding: 10px 12px;
+        min-height: 76px;
+        font-size: 13px;
+        line-height: 1.4;
+        margin-bottom: 8px;
       }
     }
   </style>
