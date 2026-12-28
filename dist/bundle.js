@@ -4953,10 +4953,10 @@
       bubbleContainer.setAlpha(0);
       const plateBg = this.add.graphics();
       plateBg.fillStyle(2043711, 0.9);
-      plateBg.fillRoundedRect(-44, -11, 88, 22, 6);
+      plateBg.fillRoundedRect(-62, -11, 124, 22, 6);
       plateBg.lineStyle(2, 16044940, 1);
-      plateBg.strokeRoundedRect(-44, -11, 88, 22, 6);
-      const plateText = this.add.text(0, 0, "\u{1F43E} Leandro", {
+      plateBg.strokeRoundedRect(-62, -11, 124, 22, 6);
+      const plateText = this.add.text(0, 0, "\u{1F43E} Amigo da Pra\xE7a", {
         fontFamily: "Nunito, sans-serif",
         fontSize: "12px",
         fontStyle: "bold",
@@ -7290,9 +7290,9 @@
       if (nearbyDog) {
         this.interactCta.classList.add("visible");
         if (this.isTouchDevice) {
-          this.interactCta.textContent = "\u{1F43E} Conhecer o Leandro";
+          this.interactCta.textContent = "\u{1F43E} Conhecer o Amigo da Pra\xE7a";
         } else {
-          this.interactCta.textContent = "\u{1F43E} Conhecer o Leandro [Espa\xE7o/E]";
+          this.interactCta.textContent = "\u{1F43E} Conhecer o Amigo da Pra\xE7a [Espa\xE7o/E]";
         }
         return;
       }
