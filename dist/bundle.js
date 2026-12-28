@@ -3825,6 +3825,7 @@
       __publicField(this, "activeNpcId", null);
       __publicField(this, "nearestNpc", null);
       __publicField(this, "nearestSignpost", null);
+      __publicField(this, "isNearDog", false);
       __publicField(this, "signpostEntities", []);
       __publicField(this, "playerName", "Colaborador");
       __publicField(this, "playerGender", "male");
@@ -4950,18 +4951,58 @@
       bubbleContainer.setDepth(2100);
       bubbleContainer.setVisible(false);
       bubbleContainer.setAlpha(0);
+      const plateBg = this.add.graphics();
+      plateBg.fillStyle(2043711, 0.9);
+      plateBg.fillRoundedRect(-44, -11, 88, 22, 6);
+      plateBg.lineStyle(2, 16044940, 1);
+      plateBg.strokeRoundedRect(-44, -11, 88, 22, 6);
+      const plateText = this.add.text(0, 0, "\u{1F43E} Leandro", {
+        fontFamily: "Nunito, sans-serif",
+        fontSize: "12px",
+        fontStyle: "bold",
+        color: "#fffaf0"
+      }).setOrigin(0.5);
+      const namePlate = this.add.container(startX, startY + 14, [plateBg, plateText]);
+      namePlate.setDepth(2050);
+      namePlate.setVisible(false);
+      sprite.on("pointerover", () => {
+        if (this.townDog) this.townDog.hovered = true;
+      });
+      sprite.on("pointerout", () => {
+        if (this.townDog) this.townDog.hovered = false;
+      });
       sprite.on("pointerdown", (pointer) => {
         if (this.phase !== "playing" || !this.townDog) return;
         pointer.event?.stopPropagation?.();
-        this.audio.playBlip();
-        this.townDog.heartShowTimer = 3.2;
-        this.townDog.heartCooldown = import_phaser.default.Math.FloatBetween(7, 12);
+        const dist = import_phaser.default.Math.Distance.Between(
+          this.player.x,
+          this.player.y,
+          this.townDog.sprite.x,
+          this.townDog.sprite.y
+        );
+        if (dist <= INTERACT_RADIUS - 8) {
+          this.openDogStoryCard();
+        } else {
+          this.moveTarget = {
+            x: this.townDog.sprite.x,
+            y: this.townDog.sprite.y + 18,
+            autoPetDog: true
+          };
+          this.moveTargetRing.setPosition(this.townDog.sprite.x, this.townDog.sprite.y + 18);
+          this.moveTargetRing.setVisible(true);
+          this.movePrevX = this.player.x;
+          this.movePrevY = this.player.y;
+          this.moveStuckTimer = 0;
+          this.audio.playBlip();
+        }
       });
       this.townDog = {
         sprite,
         shadow,
         bubbleContainer,
         heartSprite,
+        namePlate,
+        hovered: false,
         facing: "right",
         state: "walk",
         waypointIdx: 1,
@@ -5318,9 +5359,29 @@
       this.audio.playDialog();
       this.hud.openSignpost(signpost);
     }
+    openDogStoryCard() {
+      if (this.phase !== "playing") return;
+      this.phase = "quiz";
+      this.moveTarget = null;
+      this.moveTargetRing.setVisible(false);
+      this.player.setVelocity(0, 0);
+      this.stopPlayerWalkAnim();
+      this.audio.playDialog();
+      if (this.townDog) {
+        this.townDog.heartShowTimer = 3.6;
+        this.townDog.heartCooldown = import_phaser.default.Math.FloatBetween(7, 12);
+        this.townDog.state = "pause";
+        this.townDog.pauseTimer = 3;
+      }
+      this.hud.openDogStory();
+    }
     handleSignpostClosed() {
       if (this.phase === "quiz" && !this.activeNpcId) {
         this.phase = "playing";
+        if (this.townDog && this.isNearDog) {
+          this.townDog.heartShowTimer = 3.4;
+          this.townDog.heartCooldown = import_phaser.default.Math.FloatBetween(7.5, 13);
+        }
       }
     }
     interactNearest() {
@@ -5331,6 +5392,10 @@
       }
       if (this.nearestSignpost) {
         this.openSignpostScroll(this.nearestSignpost.config);
+        return true;
+      }
+      if (this.isNearDog) {
+        this.openDogStoryCard();
         return true;
       }
       return false;
@@ -6131,6 +6196,7 @@
       dog.sprite.setDepth(dog.sprite.y);
       dog.shadow.setPosition(dog.sprite.x, dog.sprite.y - 1);
       dog.shadow.setDepth(dog.sprite.y - 2);
+      dog.namePlate.setPosition(dog.sprite.x, dog.sprite.y + 14);
       if (dog.greetCooldown > 0) dog.greetCooldown = Math.max(0, dog.greetCooldown - dt);
       if (this.phase === "playing" && this.player && dog.greetCooldown <= 0 && dog.heartShowTimer <= 0) {
         const pDist = import_phaser.default.Math.Distance.Between(this.player.x, this.player.y, dog.sprite.x, dog.sprite.y);
@@ -6207,6 +6273,20 @@
             this.moveTargetRing.setVisible(false);
             this.openSignpostScroll(targetSp);
           }
+        } else if (this.moveTarget.autoPetDog && this.townDog) {
+          this.moveTarget.x = this.townDog.sprite.x;
+          this.moveTarget.y = this.townDog.sprite.y + 14;
+          this.moveTargetRing.setPosition(this.moveTarget.x, this.moveTarget.y);
+          if (import_phaser.default.Math.Distance.Between(
+            this.player.x,
+            this.player.y,
+            this.townDog.sprite.x,
+            this.townDog.sprite.y
+          ) <= INTERACT_RADIUS - 10) {
+            this.moveTarget = null;
+            this.moveTargetRing.setVisible(false);
+            this.openDogStoryCard();
+          }
         }
       }
       if (vx === 0 && vy === 0 && this.moveTarget) {
@@ -6220,6 +6300,7 @@
         if (dist < 16) {
           const autoNpcId = this.moveTarget.autoTalkNpcId;
           const autoSignId = this.moveTarget.autoReadSignpostId;
+          const autoPetDog = this.moveTarget.autoPetDog;
           this.moveTarget = null;
           this.moveTargetRing.setVisible(false);
           if (autoNpcId) {
@@ -6228,6 +6309,8 @@
           } else if (autoSignId) {
             const targetSp = BARRINHA_SIGNPOSTS.find((s) => s.id === autoSignId);
             if (targetSp) this.openSignpostScroll(targetSp);
+          } else if (autoPetDog) {
+            this.openDogStoryCard();
           }
         } else {
           if (movedSpeed < 35) {
@@ -6308,8 +6391,20 @@
           closestSign = sp;
         }
       }
+      let nearDog = false;
+      if (this.townDog) {
+        const dogDist = import_phaser.default.Math.Distance.Between(
+          this.player.x,
+          this.player.y,
+          this.townDog.sprite.x,
+          this.townDog.sprite.y
+        );
+        nearDog = dogDist <= INTERACT_RADIUS - 8;
+        this.townDog.namePlate.setVisible(nearDog || this.townDog.hovered);
+      }
       this.nearestNpc = closest;
       this.nearestSignpost = closestSign;
+      this.isNearDog = nearDog;
       if (closest) {
         const answered = this.answeredByNpc.get(closest.config.id) ?? 0;
         const total = (this.sessionQuestions.get(closest.config.id) ?? []).length;
@@ -6318,12 +6413,15 @@
           this.completedNpcs.has(closest.config.id),
           answered,
           total,
-          null
+          null,
+          false
         );
       } else if (closestSign) {
-        this.hud.setNearbyNpc(null, false, 0, 0, closestSign.config);
+        this.hud.setNearbyNpc(null, false, 0, 0, closestSign.config, false);
+      } else if (nearDog) {
+        this.hud.setNearbyNpc(null, false, 0, 0, null, true);
       } else {
-        this.hud.setNearbyNpc(null, false, 0, 0, null);
+        this.hud.setNearbyNpc(null, false, 0, 0, null, false);
       }
     }
     checkInteractInput() {
@@ -6338,6 +6436,8 @@
           this.openNpcDialog(this.nearestNpc.config);
         } else if (this.nearestSignpost) {
           this.openSignpostScroll(this.nearestSignpost.config);
+        } else if (this.isNearDog) {
+          this.openDogStoryCard();
         }
       }
     }
@@ -6795,6 +6895,10 @@
       __publicField(this, "scrollDoneBtn");
       __publicField(this, "activeSignpost", null);
       __publicField(this, "readSignpostTopics", /* @__PURE__ */ new Set());
+      __publicField(this, "dogStoryOverlay");
+      __publicField(this, "dogStoryCloseBtn");
+      __publicField(this, "dogStoryPetBtn");
+      __publicField(this, "activeDogStory", false);
       __publicField(this, "reportOverlay");
       __publicField(this, "reportPlayerLine");
       __publicField(this, "reportRank");
@@ -6860,6 +6964,9 @@
       this.scrollReader = this.mustEl("scroll-reader");
       this.scrollCloseBtn = this.mustEl("scroll-close-btn");
       this.scrollDoneBtn = this.mustEl("scroll-done-btn");
+      this.dogStoryOverlay = this.mustEl("dog-story-overlay");
+      this.dogStoryCloseBtn = this.mustEl("dog-story-close-btn");
+      this.dogStoryPetBtn = this.mustEl("dog-story-pet-btn");
       this.reportOverlay = this.mustEl("report-overlay");
       this.reportPlayerLine = this.mustEl("report-player-line");
       this.reportRank = this.mustEl("report-rank");
@@ -7011,6 +7118,17 @@
           this.closeSignpost();
         }
       });
+      this.dogStoryCloseBtn.addEventListener("click", () => {
+        this.closeDogStory();
+      });
+      this.dogStoryPetBtn.addEventListener("click", () => {
+        this.closeDogStory();
+      });
+      this.dogStoryOverlay.addEventListener("click", (e) => {
+        if (e.target === this.dogStoryOverlay) {
+          this.closeDogStory();
+        }
+      });
       this.muteBtn.addEventListener("click", () => {
         const muted = this.callbacks.onToggleMute();
         const vol = Number(this.volumeSlider.value) / 100;
@@ -7143,8 +7261,8 @@
         }
       });
     }
-    setNearbyNpc(npc, completed, answeredInArea = 0, totalInArea = 0, nearbySignpost = null) {
-      if (this.activeNpc || this.activeSignpost) {
+    setNearbyNpc(npc, completed, answeredInArea = 0, totalInArea = 0, nearbySignpost = null, nearbyDog = false) {
+      if (this.activeNpc || this.activeSignpost || this.activeDogStory) {
         this.interactCta.classList.remove("visible");
         return;
       }
@@ -7166,6 +7284,15 @@
           this.interactCta.textContent = `\u{1F4DC} Ler: ${nearbySignpost.title}`;
         } else {
           this.interactCta.textContent = `\u{1F4DC} Ler: ${nearbySignpost.title} [Espa\xE7o/E]`;
+        }
+        return;
+      }
+      if (nearbyDog) {
+        this.interactCta.classList.add("visible");
+        if (this.isTouchDevice) {
+          this.interactCta.textContent = "\u{1F43E} Conhecer o Leandro";
+        } else {
+          this.interactCta.textContent = "\u{1F43E} Conhecer o Leandro [Espa\xE7o/E]";
         }
         return;
       }
@@ -7232,6 +7359,18 @@
       this.callbacks.onBlip();
       this.activeSignpost = null;
       this.scrollOverlay.classList.remove("visible");
+      this.callbacks.onSignpostClosed();
+    }
+    openDogStory() {
+      this.activeDogStory = true;
+      this.interactCta.classList.remove("visible");
+      this.dogStoryOverlay.classList.add("visible");
+    }
+    closeDogStory() {
+      if (!this.activeDogStory) return;
+      this.callbacks.onBlip();
+      this.activeDogStory = false;
+      this.dogStoryOverlay.classList.remove("visible");
       this.callbacks.onSignpostClosed();
     }
     getFirstName() {
@@ -7429,7 +7568,7 @@
       this.reportOverlay.classList.add("visible");
     }
     isDialogOpen() {
-      return this.activeNpc !== null || this.activeSignpost !== null;
+      return this.activeNpc !== null || this.activeSignpost !== null || this.activeDogStory;
     }
     handleKeyDown(e) {
       if (!this.titleOverlay.classList.contains("hidden")) {
@@ -7439,6 +7578,13 @@
         if ((e.key === "Enter" || e.key === " ") && !this.startBtn.disabled) {
           e.preventDefault();
           this.callbacks.onStartGame(this.getResolvedProfile());
+        }
+        return;
+      }
+      if (this.activeDogStory) {
+        if (e.key === "Escape" || e.key === "e" || e.key === "E" || e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          this.closeDogStory();
         }
         return;
       }
