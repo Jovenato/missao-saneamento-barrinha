@@ -3853,6 +3853,7 @@
       __publicField(this, "eteScraperGfx", null);
       __publicField(this, "eteTankCenters", []);
       __publicField(this, "birds", []);
+      __publicField(this, "townDog", null);
       __publicField(this, "runningPumpSprite", null);
       __publicField(this, "runningPumpBaseX", 0);
       __publicField(this, "runningPumpBaseY", 0);
@@ -3905,6 +3906,7 @@
       this.eteScraperGfx = null;
       this.eteTankCenters = [];
       this.birds = [];
+      this.townDog = null;
       this.runningPumpSprite = null;
       this.pumpLed = null;
       this.pumpVibRings = [];
@@ -3945,6 +3947,10 @@
         frameWidth: 256,
         frameHeight: 256
       });
+      this.load.spritesheet("pit_marrom", "assets/sprites/pit_marrom_4x4.png", {
+        frameWidth: 256,
+        frameHeight: 256
+      });
       this.load.image("water_tower", "assets/sprites/water_tower.png");
       this.load.image("station_eta", "assets/sprites/station_eta.png");
       this.load.image("station_comercial", "assets/sprites/station_comercial.png");
@@ -3971,6 +3977,7 @@
       this.buildPlayer();
       this.buildNpcs();
       this.buildSignposts();
+      this.buildTownDog();
       this.buildBirds();
       this.setupInput();
       this.physics.add.collider(this.player, this.obstacles);
@@ -4198,6 +4205,32 @@
         g.fillStyle(16347926, 1);
         g.fillTriangle(15.5, 4.5, 19, 5.5, 15.5, 6.8);
         g.generateTexture("bird_px", 20, 14);
+        g.destroy();
+      }
+      if (!this.textures.exists("heart_bubble_px")) {
+        const g = this.make.graphics({ x: 0, y: 0 });
+        g.fillStyle(3875860, 1);
+        g.fillRoundedRect(2, 2, 32, 24, 8);
+        g.fillTriangle(14, 25, 22, 25, 16, 32);
+        g.fillStyle(16776695, 1);
+        g.fillRoundedRect(4, 4, 28, 20, 6);
+        g.fillTriangle(15, 23, 21, 23, 16.5, 29);
+        g.generateTexture("heart_bubble_px", 36, 34);
+        g.destroy();
+      }
+      if (!this.textures.exists("heart_icon_px")) {
+        const g = this.make.graphics({ x: 0, y: 0 });
+        g.fillStyle(10033947, 1);
+        g.fillCircle(6.5, 6.5, 4.4);
+        g.fillCircle(13.5, 6.5, 4.4);
+        g.fillTriangle(2.4, 8, 17.6, 8, 10, 17.5);
+        g.fillStyle(15680580, 1);
+        g.fillCircle(6.5, 6.5, 3.4);
+        g.fillCircle(13.5, 6.5, 3.4);
+        g.fillTriangle(3.3, 7.8, 16.7, 7.8, 10, 15.8);
+        g.fillStyle(16557477, 0.9);
+        g.fillCircle(5.5, 5.4, 1.3);
+        g.generateTexture("heart_icon_px", 20, 20);
         g.destroy();
       }
       this.ensureRiverTextures();
@@ -4901,6 +4934,45 @@
         });
       });
     }
+    buildTownDog() {
+      const startX = 588;
+      const startY = 510;
+      const shadow = this.add.ellipse(startX, startY - 1, 30, 11, 1452314, 0.34);
+      shadow.setDepth(startY - 2);
+      const sprite = this.add.sprite(startX, startY, "pit_marrom", 4);
+      sprite.setOrigin(0.5, 0.92);
+      sprite.setScale(0.21);
+      sprite.setDepth(startY);
+      sprite.setInteractive({ useHandCursor: true });
+      const bubbleBg = this.add.image(0, 0, "heart_bubble_px");
+      const heartSprite = this.add.image(0, -3, "heart_icon_px");
+      const bubbleContainer = this.add.container(startX, startY - 56, [bubbleBg, heartSprite]);
+      bubbleContainer.setDepth(2100);
+      bubbleContainer.setVisible(false);
+      bubbleContainer.setAlpha(0);
+      sprite.on("pointerdown", (pointer) => {
+        if (this.phase !== "playing" || !this.townDog) return;
+        pointer.event?.stopPropagation?.();
+        this.audio.playBlip();
+        this.townDog.heartShowTimer = 3.2;
+        this.townDog.heartCooldown = import_phaser.default.Math.FloatBetween(7, 12);
+      });
+      this.townDog = {
+        sprite,
+        shadow,
+        bubbleContainer,
+        heartSprite,
+        facing: "right",
+        state: "walk",
+        waypointIdx: 1,
+        targetX: 842,
+        targetY: 510,
+        pauseTimer: 0,
+        heartShowTimer: 0,
+        heartCooldown: 4.5,
+        greetCooldown: 0
+      };
+    }
     getPlayerSheetKey() {
       return this.playerGender === "female" ? "player_female" : "player_male";
     }
@@ -4926,6 +4998,17 @@
               repeat: -1
             });
           }
+        }
+      }
+      for (const { dir, start, end } of dirs) {
+        const dogKey = `dog_walk_${dir}`;
+        if (!this.anims.exists(dogKey)) {
+          this.anims.create({
+            key: dogKey,
+            frames: this.anims.generateFrameNumbers("pit_marrom", { start, end }),
+            frameRate: 7,
+            repeat: -1
+          });
         }
       }
     }
@@ -5643,6 +5726,7 @@
         ring.setAlpha((1 - p) * 0.28);
       }
       this.updateBirds(dt);
+      this.updateTownDog(dt);
       for (let i = this.butterflies.length - 1; i >= 0; i--) {
         const bf = this.butterflies[i];
         bf.age += dt;
@@ -5985,6 +6069,101 @@
             b.shadow.setVisible(true);
             b.shadow.setAlpha(0);
           }
+        }
+      }
+    }
+    updateTownDog(dt) {
+      const dog = this.townDog;
+      if (!dog) return;
+      const waypoints = [
+        { x: 588, y: 510 },
+        { x: 842, y: 510 },
+        { x: 846, y: 604 },
+        { x: 720, y: 626 },
+        { x: 588, y: 604 }
+      ];
+      const idleFrames = {
+        down: 0,
+        right: 4,
+        up: 8,
+        left: 12
+      };
+      if (dog.state === "pause") {
+        dog.pauseTimer -= dt;
+        if (dog.sprite.anims.isPlaying) {
+          dog.sprite.anims.stop();
+        }
+        dog.sprite.setFrame(idleFrames[dog.facing]);
+        const breath = Math.sin(this.elapsedTime * 3);
+        dog.sprite.setScale(0.21 * (1 - breath * 0.012), 0.21 * (1 + breath * 0.02));
+        if (dog.pauseTimer <= 0) {
+          const step = Math.random() < 0.22 ? -1 : 1;
+          dog.waypointIdx = (dog.waypointIdx + step + waypoints.length) % waypoints.length;
+          dog.targetX = waypoints[dog.waypointIdx].x;
+          dog.targetY = waypoints[dog.waypointIdx].y;
+          dog.state = "walk";
+        }
+      } else {
+        const dx = dog.targetX - dog.sprite.x;
+        const dy = dog.targetY - dog.sprite.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 6) {
+          dog.state = "pause";
+          dog.pauseTimer = import_phaser.default.Math.FloatBetween(2, 4.2);
+        } else {
+          const speed = 72;
+          const vx = dx / dist * speed;
+          const vy = dy / dist * speed;
+          dog.sprite.x += vx * dt;
+          dog.sprite.y += vy * dt;
+          if (Math.abs(vx) > Math.abs(vy)) {
+            dog.facing = vx > 0 ? "right" : "left";
+          } else {
+            dog.facing = vy > 0 ? "down" : "up";
+          }
+          const animKey = `dog_walk_${dog.facing}`;
+          if (dog.sprite.anims.currentAnim?.key !== animKey || !dog.sprite.anims.isPlaying) {
+            dog.sprite.play(animKey, true);
+          }
+          dog.sprite.setScale(0.21, 0.21);
+        }
+      }
+      dog.sprite.setDepth(dog.sprite.y);
+      dog.shadow.setPosition(dog.sprite.x, dog.sprite.y - 1);
+      dog.shadow.setDepth(dog.sprite.y - 2);
+      if (dog.greetCooldown > 0) dog.greetCooldown = Math.max(0, dog.greetCooldown - dt);
+      if (this.phase === "playing" && this.player && dog.greetCooldown <= 0 && dog.heartShowTimer <= 0) {
+        const pDist = import_phaser.default.Math.Distance.Between(this.player.x, this.player.y, dog.sprite.x, dog.sprite.y);
+        if (pDist < 84) {
+          dog.heartShowTimer = 3.2;
+          dog.greetCooldown = 9;
+          dog.heartCooldown = import_phaser.default.Math.FloatBetween(7, 13);
+        }
+      }
+      if (dog.heartShowTimer > 0) {
+        dog.heartShowTimer = Math.max(0, dog.heartShowTimer - dt);
+        const bob = Math.sin(this.elapsedTime * 5) * 2;
+        dog.bubbleContainer.setVisible(true);
+        dog.bubbleContainer.setPosition(dog.sprite.x, dog.sprite.y - 54 + bob);
+        const fadeIn = Math.min(1, (3.2 - dog.heartShowTimer) / 0.25);
+        const fadeOut = Math.min(1, dog.heartShowTimer / 0.45);
+        dog.bubbleContainer.setAlpha(Math.max(0, Math.min(1, fadeIn * fadeOut)));
+        const beatCycle = this.elapsedTime * 1.45 % 1;
+        let heartScale = 0.88;
+        if (beatCycle < 0.14) {
+          heartScale = 0.88 + Math.sin(beatCycle / 0.14 * Math.PI) * 0.34;
+        } else if (beatCycle > 0.22 && beatCycle < 0.36) {
+          heartScale = 0.88 + Math.sin((beatCycle - 0.22) / 0.14 * Math.PI) * 0.24;
+        }
+        dog.heartSprite.setScale(heartScale);
+        if (dog.heartShowTimer <= 0) {
+          dog.bubbleContainer.setVisible(false);
+        }
+      } else {
+        dog.heartCooldown -= dt;
+        if (dog.heartCooldown <= 0) {
+          dog.heartShowTimer = 3.2;
+          dog.heartCooldown = import_phaser.default.Math.FloatBetween(7.5, 13.5);
         }
       }
     }
